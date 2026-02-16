@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Todo App</title>
+
+    <style>
+        body{
+            margin:0;
+            font-family:Segoe UI, sans-serif;
+            background:#0f0f0f;
+            color:#fff;
+            display:flex;
+            justify-content:center;
+        }
+        .container{width:800px;margin-top:40px;}
+        h1{text-align:center;letter-spacing:3px;margin-bottom:30px;}
+
+        .card{
+            background:#1a1a1a;
+            padding:20px;
+            border-radius:12px;
+            margin-bottom:20px;
+            box-shadow:0 0 15px rgba(255,255,255,0.05);
+        }
+
+        input{
+            width:85%;
+            padding:10px;
+            border-radius:6px;
+            border:none;
+            background:#2a2a2a;
+            color:white;
+        }
+
+        button{
+            padding:10px 14px;
+            border:none;
+            border-radius:6px;
+            background:white;
+            color:black;
+            cursor:pointer;
+            margin-left:10px;
+        }
+
+        li{
+            list-style:none;
+            background:#242424;
+            color:#efefef;
+            margin-top:12px;
+            padding:12px;
+            border-radius:8px;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+        }
+        #taskList{
+            margin-left:-40px;
+        }
+        /* MODAL */
+        .modal{
+            position:fixed;
+            top:0;left:0;
+            width:100%;height:100%;
+            background:rgba(0,0,0,0.7);
+            display:none;
+            align-items:center;
+            justify-content:center;
+        }
+        .modal-box{
+            background:#1a1a1a;
+            padding:25px;
+            border-radius:12px;
+            width:300px;
+            text-align:center;
+        }
+        .modal-box input{width:100%;margin-bottom:15px;}
+        .delete-btn{
+    background:green;
+    color:white;
+}
+.delete-btn:hover{
+    background:darkgreen;
+
+}
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>TODO</h1>
+
+    <div class="card">
+        <input id="taskInput" placeholder="Write a task...">
+        <button onclick="addTask()">Add</button>
+    </div>
+
+
+    <div class="card">
+        <ul id="taskList"></ul>
+    </div>
+</div>
+
+<!-- UPDATE MODAL -->
+<div class="modal" id="updateModal">
+    <div class="modal-box">
+        <h3>Edit Task</h3>
+        <input id="updateInput">
+        <button onclick="confirmUpdate()">Save</button>
+        <button onclick="closeModal()">Cancel</button>
+    </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal" id="deleteModal">
+    <div class="modal-box">
+        <h3>Delete this task?</h3>
+        <button onclick="confirmDelete()">Yes</button>
+        <button onclick="closeModal()">No</button>
+    </div>
+</div>
+
+<script>
+    const URL="http://localhost:8080";
+    let currentId=null;
+
+    /* AUTO LOAD WHEN PAGE OPENS */
+    window.onload = loadTasks;
+
+    /* ADD */
+    function addTask(){
+        const text=document.getElementById("taskInput").value.trim();
+        if(!text) return;
+
+        fetch(URL+"/add-task",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({tasks:text})
+        }).then(()=>{
+            document.getElementById("taskInput").value="";
+            loadTasks();
+        });
+    }
+
+    /* LOAD */
+    function loadTasks(){
+        fetch(URL+"/tasks")
+        .then(r=>r.json())
+        .then(data=>{
+            const list=document.getElementById("taskList");
+            list.innerHTML="";
+            data.forEach(t=>{
+                list.innerHTML+=`
+                <li>
+                    ${t.tasks}
+                    <div>
+                        <button onclick="openUpdate('${t.id}','${t.tasks}')">Edit</button>
+                        <button class="delete-btn" onclick="openDelete('${t.id}')">Done</button>
+                    </div>
+                </li>`;
+            });
+        });
+    }
+
+    /* UPDATE */
+    function openUpdate(id,task){
+        currentId=id;
+        document.getElementById("updateInput").value=task;
+        document.getElementById("updateModal").style.display="flex";
+    }
+    function confirmUpdate(){
+        const newTask=document.getElementById("updateInput").value;
+        fetch(URL+"/update/"+currentId,{
+            method:"PUT",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({tasks:newTask})
+        }).then(()=>{closeModal();loadTasks();});
+    }
+
+    /* DELETE */
+    function openDelete(id){
+        currentId=id;
+        document.getElementById("deleteModal").style.display="flex";
+    }
+    function confirmDelete(){
+        fetch(URL+"/delete/"+currentId,{method:"DELETE"})
+        .then(()=>{closeModal();loadTasks();});
+    }
+
+    /* CLOSE */
+    function closeModal(){
+        document.getElementById("updateModal").style.display="none";
+        document.getElementById("deleteModal").style.display="none";
+    }
+</script>
+
+</body>
+</html>
